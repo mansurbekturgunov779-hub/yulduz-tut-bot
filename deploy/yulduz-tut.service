@@ -1,0 +1,16 @@
+# /etc/systemd/system/yulduz-tut.service
+[Unit]
+Description=Yulduz Tut Telegram Bot & Mini App API
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/yulduz-tut-bot
+EnvironmentFile=/opt/yulduz-tut-bot/.env
+ExecStart=/opt/yulduz-tut-bot/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

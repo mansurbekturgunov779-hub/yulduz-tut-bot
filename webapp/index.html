@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yulduz Tut v3</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23fbbf24'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' fill='%23451a03'%3E%E2%98%85%3C/text%3E%3C/svg%3E" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1412;
+      --foreground: #f1f5f9;
+      --card: #12201c;
+      --content: #1a2d28;
+      --border: rgba(148, 163, 184, 0.18);
+      --primary: #10b981;
+      --primary-foreground: #052e16;
+      --muted-foreground: #94a3b8;
+    }
+    html.light {
+      --background: #f1f5f9;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --content: #e2e8f0;
+      --border: rgba(15, 23, 42, 0.12);
+      --primary: #10b981;
+      --primary-foreground: #ffffff;
+      --muted-foreground: #64748b;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .animate-pop { animation: popIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .animate-urgent { animation: pulseUrgent 0.7s ease-in-out infinite; }
+    .tab-bar { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-md mx-auto space-y-3 pb-24">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-amber-950 font-black text-xl flex items-center justify-center shrink-0 shadow-sm">★</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold leading-tight tracking-tight">Yulduz Tut</h1>
+            <span id="headerVipBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">👑 VIP</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Hard Mode · 2 mini o‘yin · v3</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnSound" type="button" title="Ovoz" aria-label="Ovoz"
+          class="w-8 h-8 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs flex items-center justify-center cursor-pointer hover:opacity-85">🔊</button>
+        <div class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums flex items-center gap-1">
+          <span class="text-rose-500">♥</span><span id="hudLives">0/8</span>
+        </div>
+        <button id="btnQuickBuyStars" type="button" title="Yulduz sotib olish"
+          class="px-2 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums flex items-center gap-1 cursor-pointer hover:opacity-85">
+          <span class="text-amber-500">★</span><span id="hudBalance">0</span><span class="w-4 h-4 rounded-full bg-amber-400 text-amber-950 font-black text-xs leading-none flex items-center justify-center ml-0.5">+</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dev / Auth banner -->
+    <div id="envBanner" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-semibold text-amber-400"></div>
+
+    <!-- Toast -->
+    <div id="toast" role="status" aria-live="polite"
+      class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--foreground)] text-[var(--background)] text-xs font-bold shadow-lg max-w-[90vw] text-center pointer-events-none"></div>
+
+    <!-- TAB: PLAY -->
+    <section id="tab-play" class="space-y-3">
+      <div id="lobby" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center bg-[var(--content)] rounded-xl p-3">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Savat rekord</div>
+            <div id="bestScore" class="text-base font-extrabold tabular-nums">0</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Refleks rekord</div>
+            <div id="bestReflexScore" class="text-base font-extrabold tabular-nums">0</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">O‘rin</div>
+            <div id="myRank" class="text-base font-extrabold tabular-nums">#—</div>
+          </div>
+        </div>
+
+        <!-- Mini-Game Selector -->
+        <div class="grid grid-cols-2 gap-2" role="tablist">
+          <button class="mode-btn p-2.5 rounded-xl border border-[var(--primary)] bg-emerald-500/15 flex items-center gap-2 text-left cursor-pointer" data-mode="catcher" type="button">
+            <span class="text-xl">🧺</span>
+            <div>
+              <div class="text-xs font-extrabold leading-tight">Savat</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Qiyin · 35s</div>
+            </div>
+          </button>
+          <button class="mode-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] flex items-center gap-2 text-left cursor-pointer" data-mode="reflex" type="button">
+            <span class="text-xl">🎯</span>
+            <div>
+              <div class="text-xs font-extrabold leading-tight">Yulduz Ovchisi</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Juda qiyin · 30s</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Daily Bonus -->
+        <button id="btnDailyBonus" type="button"
+          class="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-bold flex items-center justify-between gap-2 hover:bg-amber-500/20 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          <span class="flex items-center gap-2"><span class="text-base">🎁</span><span id="dailyLabel">Kunlik sovg‘ani olish</span></span>
+          <span id="dailyRewardTag" class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 font-extrabold">+1 ♥ · +5 ★</span>
+        </button>
+
+        <button id="btnStart" type="button"
+          class="w-full py-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-sm hover:opacity-95 active:scale-[0.98] transition cursor-pointer disabled:opacity-50">
+          O‘yinni boshlash <span class="opacity-80 font-semibold ml-1">(-1 ♥)</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnAdLives" type="button"
+            class="py-2.5 px-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-bold hover:opacity-90 cursor-pointer disabled:opacity-50">
+            <div id="adLivesTitle">+1 jon olish</div>
+            <div class="text-[var(--muted-foreground)] font-semibold">Reklama ko‘rish</div>
+          </button>
+          <button id="btnAdDaily" type="button"
+            class="py-2.5 px-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-bold hover:opacity-90 cursor-pointer disabled:opacity-50">
+            <div id="adPointsTitle">+10 bonus ball</div>
+            <div class="text-[var(--muted-foreground)] font-semibold">Reklama ko‘rish</div>
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+            <span>Bugungi reklamalar</span>
+            <span id="adsInfo" class="tabular-nums font-semibold">0 / 10</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden">
+            <div id="adsBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Channel Subscriptions Card -->
+      <div id="channelsCard" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">📢 Kanallarga obuna</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Obuna bo‘ling va bir martalik bonus oling</p>
+          </div>
+          <span id="channelsProgress" class="px-2 py-0.5 rounded-full bg-[var(--content)] text-xs font-bold tabular-nums shrink-0">0 / 0</span>
+        </div>
+        <div id="channelsList" class="space-y-2"></div>
+      </div>
+
+      <!-- Legend Catcher -->
+      <div id="legendCatcher" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Savat qoidalari (Hard)</h2>
+          <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-xs font-bold">Xatoda kombo 0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">⭐</span><div><div class="font-bold">Yulduz</div><div class="text-[var(--muted-foreground)]">+3 ball</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">💎</span><div><div class="font-bold">Olmos</div><div class="text-[var(--muted-foreground)]">+8 ball (zigzag)</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">⚡</span><div><div class="font-bold">Turbo 2x</div><div class="text-[var(--muted-foreground)]">3.5 soniya</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">🧲</span><div><div class="font-bold">Magnit</div><div class="text-[var(--muted-foreground)]">3.5s tortadi</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">❤️</span><div><div class="font-bold">Jon</div><div class="text-[var(--muted-foreground)]">+1 ♥ (kam)</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">💣</span><div><div class="font-bold">Bomba</div><div class="text-[var(--muted-foreground)]">-25 ball · -2s</div></div></div>
+        </div>
+      </div>
+
+      <!-- Legend Reflex -->
+      <div id="legendReflex" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">Yulduz Ovchisi (Refleks)</h2>
+          <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 text-xs font-bold">3 xato = tugaydi</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">⭐</span><div><div class="font-bold">Yulduz</div><div class="text-[var(--muted-foreground)]">+4 ball (tez bosing)</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">💎</span><div><div class="font-bold">Olmos</div><div class="text-[var(--muted-foreground)]">+10 ball (kichik)</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">💣</span><div><div class="font-bold">Bomba</div><div class="text-[var(--muted-foreground)]">-30 ball · -1 xato</div></div></div>
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--content)]"><span class="text-lg">✖</span><div><div class="font-bold">O‘tkazish</div><div class="text-[var(--muted-foreground)]">Yo‘qolsa -1 xato</div></div></div>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div id="stage" class="hidden space-y-2.5">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="grid grid-cols-3 gap-2 flex-1 text-center">
+              <div><div class="text-xs text-[var(--muted-foreground)]">Vaqt</div><div id="stageTime" class="text-base font-extrabold tabular-nums">35s</div></div>
+              <div><div class="text-xs text-[var(--muted-foreground)]">Ball</div><div id="stageScore" class="text-base font-extrabold tabular-nums text-emerald-500">0</div></div>
+              <div><div id="stageThirdLabel" class="text-xs text-[var(--muted-foreground)]">Kombo</div><div id="stageCombo" class="text-base font-extrabold tabular-nums">x1</div></div>
+            </div>
+            <button id="btnPause" type="button" aria-label="Pauza"
+              class="w-9 h-9 rounded-lg bg-[var(--content)] border border-[var(--border)] text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer">⏸</button>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden"><div id="timeBar" class="h-full bg-emerald-500 transition-all duration-100" style="width:100%"></div></div>
+          <div class="flex justify-between text-xs text-[var(--muted-foreground)]"><span id="streakLabel">Kombo zanjiri</span><span id="streakText" class="tabular-nums font-semibold">0 / 8</span></div>
+          <div class="w-full h-1 rounded-full bg-[var(--content)] overflow-hidden"><div id="streakBar" class="h-full bg-amber-400 transition-all duration-150" style="width:0%"></div></div>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--card)]">
+          <canvas id="canvas" class="block w-full h-auto touch-none select-none"></canvas>
+          <div class="absolute top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 pointer-events-none">
+            <div id="turboPill" class="hidden px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-xs font-black tabular-nums shadow">⚡ 2x</div>
+            <div id="magnetPill" class="hidden px-2.5 py-1 rounded-full bg-sky-400 text-sky-950 text-xs font-black tabular-nums shadow">🧲</div>
+            <div id="rushPill" class="hidden px-2.5 py-1 rounded-full bg-rose-500 text-white text-xs font-black shadow animate-urgent">🔥 TEZ</div>
+            <div id="vipPlayPill" class="hidden px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-xs font-black shadow">👑 +25%</div>
+          </div>
+          <div id="pauseOverlay" class="hidden absolute inset-0 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center space-y-3 w-full max-w-[240px] animate-pop">
+              <div class="text-base font-extrabold">O‘yin to‘xtatildi</div>
+              <button id="btnResume" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer">Davom etish</button>
+              <button id="btnQuit" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Bosh sahifaga qaytish</button>
+            </div>
+          </div>
+        </div>
+        <p id="stageHint" class="text-center text-xs text-[var(--muted-foreground)]">Savatni tez suring — tushib ketgan yulduz komboni buzadi!</p>
+      </div>
+    </section>
+
+    <!-- TAB: STORE -->
+    <section id="tab-store" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold">Do‘kon</h2>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums"><span id="storeBal">0</span> ★</span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+        <button class="store-tab-btn py-2 rounded-lg text-xs font-extrabold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer transition" data-st="rewards" type="button">🎁 Sovrinlar</button>
+        <button class="store-tab-btn py-2 rounded-lg text-xs font-extrabold text-[var(--muted-foreground)] cursor-pointer transition" data-st="buy" type="button">★ Yulduz olish</button>
+      </div>
+
+      <div id="storeRewardsPanel" class="space-y-3">
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] whitespace-nowrap cursor-pointer" data-f="all" type="button">Barchasi</button>
+          <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer" data-f="card" type="button">Karta</button>
+          <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer" data-f="stars" type="button">Stars</button>
+          <button class="filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap cursor-pointer" data-f="coupon" type="button">O‘yin kuponlari</button>
+        </div>
+        <div id="rewardsList" class="space-y-2"></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+          <h3 class="text-sm font-bold">So‘nggi so‘rovlar</h3>
+          <div id="wdHistory" class="text-xs text-[var(--muted-foreground)]">Hozircha so‘rovlar yo‘q.</div>
+        </div>
+      </div>
+
+      <div id="storeBuyPanel" class="hidden space-y-3">
+        <div class="bg-[var(--card)] border border-amber-500/40 rounded-2xl p-3.5 text-xs space-y-1">
+          <div class="font-extrabold text-sm">★ Yulduz (ball) paketlari</div>
+          <p class="text-[var(--muted-foreground)]">Telegram Stars orqali avtomatik, Click/Payme yoki Humo/Uzcard orqali admin tasdig‘i bilan to‘ldiring.</p>
+        </div>
+        <div id="starPacksList" class="space-y-2"></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+          <h3 class="text-sm font-bold">Xaridlar tarixi</h3>
+          <div id="buyHistory" class="text-xs text-[var(--muted-foreground)]">Hozircha xaridlar yo‘q.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RANK -->
+    <section id="tab-rank" class="hidden space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold">Haftalik reyting</h2>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold">Top 10</span>
+      </div>
+      <div id="rankGapBanner" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 text-xs font-semibold text-center"></div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 space-y-1.5" id="leaderList"></div>
+    </section>
+
+    <!-- TAB: PROFILE -->
+    <section id="tab-profile" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profAvatar" class="w-11 h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-black text-lg flex items-center justify-center shrink-0">Y</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="profName" class="text-sm font-extrabold truncate">—</span>
+              <span id="profVipChip" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">👑 VIP</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-0.5 text-xs">
+              <span class="text-[var(--muted-foreground)]">Profil ID:</span>
+              <code id="profIdCode" class="px-1.5 py-0.5 rounded-md bg-[var(--content)] font-mono font-bold">YT-—</code>
+            </div>
+          </div>
+        </div>
+        <button id="btnCopyId" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs font-bold cursor-pointer shrink-0">ID nusxa</button>
+      </div>
+
+      <!-- VIP Pricing Card -->
+      <div class="bg-[var(--card)] border border-amber-500/40 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold">👑 Eksklyuziv VIP maqom</h2>
+            <p id="vipStatusText" class="text-xs text-[var(--muted-foreground)]">Cheklangan elit maqom — maksimal imkoniyatlar va bonuslar.</p>
+          </div>
+          <span id="vipBadgeTag" class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black shrink-0">Premium</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs bg-[var(--content)] rounded-xl p-2.5 font-semibold">
+          <span>✓ +25% o‘yin ballari</span>
+          <span>✓ Maks. 12 jon</span>
+          <span>✓ Kuniga 15 reklama</span>
+          <span>✓ Kunlik +2 ♥ · +15 ★</span>
+        </div>
+        <div id="vipPlansGrid" class="grid grid-cols-3 gap-2"></div>
+        <button id="btnVipApply" type="button" class="w-full py-3 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-sm cursor-pointer hover:opacity-95 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed">
+          👑 VIP sotib olish
+        </button>
+        <div id="vipReqStatus" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-semibold"></div>
+        <p class="text-xs text-[var(--muted-foreground)]">💳 Click / Payme, Humo / Uzcard (admin tasdig‘i) yoki Telegram Stars (darhol avtomatik) orqali to‘lash mumkin.</p>
+      </div>
+
+      <!-- Referral Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold">Do‘st taklif qilish</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Har bir do‘st uchun <strong>+1 jon</strong> va uning ballaridan <strong>5% bonus</strong> beriladi.</p>
+        <div class="grid grid-cols-2 gap-2 text-center bg-[var(--content)] rounded-xl p-3">
+          <div><div class="text-xs text-[var(--muted-foreground)]">Do‘stlar</div><div id="refCount" class="text-base font-extrabold tabular-nums">0</div></div>
+          <div><div class="text-xs text-[var(--muted-foreground)]">Bonus</div><div id="refBonus" class="text-base font-extrabold tabular-nums">0 ball</div></div>
+        </div>
+        <div class="flex gap-2">
+          <input id="refInput" readonly value="" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs" />
+          <button id="btnCopyRef" type="button" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer shrink-0">Nusxa</button>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 text-xs">
+        <h3 class="text-sm font-bold mb-1">Shaxsiy statistika</h3>
+        <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Profil ID</span><span id="statProfileId" class="font-bold font-mono">YT-—</span></div>
+        <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Haftalik ball</span><span id="weeklyScore" class="font-bold tabular-nums">0</span></div>
+        <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Jami o‘yinlar</span><span id="statGames" class="font-bold tabular-nums">0</span></div>
+        <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Eng yaxshi kombo</span><span id="statBestCombo" class="font-bold tabular-nums">x1</span></div>
+        <div class="flex justify-between py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Tutilgan yulduz / olmos</span><span id="statCatch" class="font-bold tabular-nums">0 / 0</span></div>
+        <div class="flex justify-between py-1.5"><span class="text-[var(--muted-foreground)]">Ovoz effektlari</span><button id="btnSoundProf" type="button" class="font-bold text-[var(--primary)] cursor-pointer">Yoqilgan</button></div>
+      </div>
+    </section>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-[var(--card)] border-t border-[var(--border)] grid grid-cols-4 pt-2 px-2 z-30">
+      <button class="nav-btn flex flex-col items-center gap-0.5 text-xs font-bold text-[var(--primary)] cursor-pointer py-0.5" data-tab="play" type="button"><span class="text-base">🎮</span>O‘yin</button>
+      <button class="nav-btn flex flex-col items-center gap-0.5 text-xs font-bold text-[var(--muted-foreground)] cursor-pointer py-0.5" data-tab="store" type="button"><span class="text-base">🎁</span>Do‘kon</button>
+      <button class="nav-btn flex flex-col items-center gap-0.5 text-xs font-bold text-[var(--muted-foreground)] cursor-pointer py-0.5" data-tab="rank" type="button"><span class="text-base">🏆</span>Reyting</button>
+      <button class="nav-btn flex flex-col items-center gap-0.5 text-xs font-bold text-[var(--muted-foreground)] cursor-pointer py-0.5" data-tab="profile" type="button"><span class="text-base">👤</span>Profil</button>
+    </nav>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="resultModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center space-y-3 animate-pop">
+      <div id="resBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)]">O‘yin tugadi</div>
+      <div id="resScore" class="text-3xl font-black text-emerald-500 tabular-nums">+0 ball</div>
+      <div id="resMeta" class="text-xs text-[var(--muted-foreground)]">Yangi balans: 0 ball</div>
+      <div class="grid grid-cols-4 gap-1.5 bg-[var(--content)] rounded-xl p-2.5 text-xs">
+        <div><div class="text-[var(--muted-foreground)]">⭐</div><div id="resStars" class="font-extrabold tabular-nums">0</div></div>
+        <div><div class="text-[var(--muted-foreground)]">💎</div><div id="resDiamonds" class="font-extrabold tabular-nums">0</div></div>
+        <div><div class="text-[var(--muted-foreground)]">🔥</div><div id="resCombo" class="font-extrabold tabular-nums">x1</div></div>
+        <div><div class="text-[var(--muted-foreground)]">💣</div><div id="resBombs" class="font-extrabold tabular-nums">0</div></div>
+      </div>
+      <button id="btnDouble" type="button" class="w-full py-3 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">2x ball olish (Reklama)</button>
+      <button id="btnAgain" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm cursor-pointer">Yana o‘ynash</button>
+      <button id="btnCloseRes" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Yopish</button>
+    </div>
+  </div>
+
+  <!-- Withdraw Modal -->
+  <div id="wdModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 animate-pop">
+      <div class="text-center">
+        <div id="wdBadge" class="inline-block px-2 py-0.5 rounded-full bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)] mb-1">Sovrin</div>
+        <div id="wdTitle" class="text-lg font-extrabold">—</div>
+        <div id="wdCost" class="text-xs text-amber-500 font-bold">0 ball</div>
+      </div>
+      <form id="wdForm" class="space-y-2.5" novalidate>
+        <label id="wdLabel" for="wdInput" class="block text-xs font-bold text-[var(--muted-foreground)]">Ma’lumot</label>
+        <input id="wdInput" required class="w-full px-3 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm outline-none focus:border-[var(--primary)]" />
+        <p id="wdError" class="hidden text-xs text-rose-500 font-semibold"></p>
+        <button id="wdSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer disabled:opacity-50">So‘rov yuborish</button>
+        <button id="wdCancel" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Bekor qilish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- VIP Checkout Modal -->
+  <div id="vipModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 animate-pop">
+      <div class="text-center">
+        <div id="vipModalBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black mb-1">👑 Premium VIP</div>
+        <div id="vipModalTitle" class="text-lg font-extrabold">30 kunlik</div>
+        <div id="vipModalPrice" class="text-base font-black text-amber-500 tabular-nums mt-0.5">49 000 so‘m</div>
+        <div id="vipModalStars" class="text-xs text-[var(--muted-foreground)] font-semibold tabular-nums">yoki 220 Telegram Stars</div>
+      </div>
+      <form id="vipForm" class="space-y-2.5" novalidate>
+        <div class="flex justify-between text-xs py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Profil ID</span><strong id="vipModalProfId" class="font-mono">YT-—</strong></div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">To‘lov usuli</div>
+          <div id="vipPayGrid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+        <label for="vipNoteInput" class="block text-xs font-bold text-[var(--muted-foreground)]">Aloqa / izoh (ixtiyoriy)</label>
+        <input id="vipNoteInput" maxlength="120" placeholder="@username yoki chek izohi" class="w-full px-3 py-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm outline-none focus:border-[var(--primary)]" />
+        <button id="vipSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-amber-950 text-sm font-extrabold cursor-pointer disabled:opacity-50">To‘lovga o‘tish</button>
+        <button id="vipCancel" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Bekor qilish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Buy Stars Modal -->
+  <div id="buyStarsModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 animate-pop">
+      <div class="text-center">
+        <div id="buyModalBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black mb-1">★ Paket</div>
+        <div id="buyModalTitle" class="text-xl font-black">750 ★</div>
+        <div id="buyModalPrice" class="text-base font-extrabold text-amber-500 tabular-nums mt-0.5">19 000 so‘m</div>
+        <div id="buyModalStars" class="text-xs text-[var(--muted-foreground)] font-semibold tabular-nums">yoki 85 Telegram Stars</div>
+      </div>
+      <form id="buyStarsForm" class="space-y-2.5" novalidate>
+        <div class="flex justify-between text-xs py-1.5 border-b border-[var(--border)]"><span class="text-[var(--muted-foreground)]">Profil ID</span><strong id="buyModalProfId" class="font-mono">YT-—</strong></div>
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">To‘lov usuli</div>
+          <div id="buyPayGrid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+        <button id="buySubmit" type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold cursor-pointer disabled:opacity-50">Sotib olish</button>
+        <button id="buyCancel" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Bekor qilish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manual Payment Instructions Modal -->
+  <div id="payInfoModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 animate-pop text-center">
+      <div class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-black">💳 To‘lov rekvizitlari</div>
+      <div id="payInfoTitle" class="text-base font-extrabold">—</div>
+      <div class="bg-[var(--content)] rounded-xl p-3 text-left text-xs space-y-1.5">
+        <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Karta:</span><code id="payInfoCard" class="font-bold font-mono">—</code></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Egasi:</span><strong id="payInfoHolder">—</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Summa:</span><strong id="payInfoAmount" class="text-amber-500">—</strong></div>
+        <div class="flex justify-between gap-2"><span class="text-[var(--muted-foreground)]">Izoh:</span><code id="payInfoRef" class="font-bold font-mono">—</code></div>
+      </div>
+      <p id="payInfoNote" class="text-xs text-[var(--muted-foreground)]">So‘rovingiz adminga yuborildi. To‘lov tasdiqlangach bot sizga xabar beradi.</p>
+      <button id="payInfoCopy" type="button" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold cursor-pointer">Karta raqamini nusxalash</button>
+      <button id="payInfoClose" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Yopish</button>
+    </div>
+  </div>
+
+  <!-- Channel Subscription Modal -->
+  <div id="channelModal" class="hidden fixed inset-0 bg-black/60 z-40 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center space-y-3 animate-pop">
+      <div class="inline-block px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-500 text-xs font-black">📢 Telegram kanal</div>
+      <div id="chModalTitle" class="text-base font-extrabold">@channel</div>
+      <p id="chModalSub" class="text-xs text-[var(--muted-foreground)]">Kanalga obuna bo‘lib bonusni oling.</p>
+      <div id="chModalReward" class="px-3 py-2 rounded-xl bg-[var(--content)] text-xs font-extrabold text-amber-500">+2 ♥ · +20 ★</div>
+      <div class="space-y-2">
+        <a id="chModalLink" href="https://t.me/" target="_blank" rel="noopener noreferrer"
+          class="block w-full py-2.5 rounded-xl bg-sky-500 text-white text-sm font-extrabold hover:opacity-95 transition">1. Kanalga o‘tish</a>
+        <button id="chModalVerify" type="button"
+          class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">2. Obunani tekshirish</button>
+        <button id="chModalCancel" type="button" class="w-full py-2 rounded-xl border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)] cursor-pointer">Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ad Modal (Dev fallback only) -->
+  <div id="adModal" class="hidden fixed inset-0 bg-black/65 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 text-center space-y-3 animate-pop">
+      <div class="text-xs font-bold text-[var(--muted-foreground)]">Reklama oynasi</div>
+      <div class="text-base font-extrabold">Mukofot tayyorlanmoqda…</div>
+      <p class="text-xs text-[var(--muted-foreground)]">Adsgram ulanganida bu yerda haqiqiy video reklama ochiladi.</p>
+      <div class="w-full h-2.5 rounded-full bg-[var(--content)] overflow-hidden"><div id="adBar" class="h-full bg-emerald-500 transition-all duration-75" style="width:0%"></div></div>
+      <div id="adSec" class="text-xs text-[var(--muted-foreground)] tabular-nums">2 soniya qoldi</div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp || null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.colorScheme === "light") document.documentElement.classList.add("light");
+      tg.onEvent?.("themeChanged", () => {
+        document.documentElement.classList.toggle("light", tg.colorScheme === "light");
+        if (g.run) (g.mode === "reflex" ? drawReflex() : drawCatcher());
+      });
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString("ru-RU").replace(/,/g, " ");
+    const el = (tag, cls, txt) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (txt !== undefined) n.textContent = txt;
+      return n;
+    };
+    const haptic = (kind = "light") => {
+      try {
+        if (!tg?.HapticFeedback) return;
+        if (kind === "success" || kind === "error" || kind === "warning") tg.HapticFeedback.notificationOccurred(kind);
+        else tg.HapticFeedback.impactOccurred(kind);
+      } catch {}
+    };
+
+    const STATUS_BADGE = {
+      pending: { text: "Kutilmoqda", cls: "bg-amber-500/15 text-amber-500" },
+      approved: { text: "Bajarildi", cls: "bg-emerald-500/15 text-emerald-500" },
+      paid: { text: "Tasdiqlandi", cls: "bg-emerald-500/15 text-emerald-500" },
+      rejected: { text: "Rad etildi", cls: "bg-rose-500/15 text-rose-500" },
+    };
+
+    const ui = {
+      gameMode: "catcher",
+      storeTab: "rewards",
+      filter: "all",
+      selectedVipPlanId: "vip_30d",
+      selectedPayMethod: "click",
+      selectedReward: null,
+      selectedPack: null,
+      selectedChannel: null,
+      lastSessionId: null,
+      lastScore: 0,
+      doubled: false,
+      activeSessionId: null,
+      adRunning: false,
+      soundOn: true,
+      server: null,
+      adsgramCtrl: null,
+    };
+
+    let toastT = null;
+    function toast(msg) {
+      const n = $("toast");
+      n.textContent = msg;
+      n.classList.remove("hidden");
+      clearTimeout(toastT);
+      toastT = setTimeout(() => n.classList.add("hidden"), 2800);
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const headers = { "Content-Type": "application/json" };
+      if (tg?.initData) headers["X-Telegram-Init-Data"] = tg.initData;
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined,
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (!res.ok) {
+        const err = new Error(data.detail || `Server xatosi (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    // ========= Audio =========
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!ui.soundOn) return null;
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playTone(freq, dur, type = "sine", vol = 0.08, slideTo = null, delay = 0) {
+      const ac = ensureAudio(); if (!ac) return;
+      const now = ac.currentTime + delay, osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
+      if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + dur);
+      gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(vol, now + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.02);
+    }
+    const sfx = {
+      star: (c = 1) => playTone(520 + c * 70, 0.1, "triangle", 0.08, 700 + c * 80),
+      diamond: () => { playTone(760, 0.09, "sine", 0.08, 1020); playTone(1140, 0.15, "triangle", 0.07, 1340, 0.05); },
+      turbo: () => { playTone(440, 0.11, "sawtooth", 0.04, 880); playTone(660, 0.14, "triangle", 0.06, 1320, 0.07); },
+      magnet: () => { playTone(320, 0.14, "sine", 0.07, 640); playTone(480, 0.14, "sine", 0.06, 760, 0.08); },
+      heart: () => { playTone(523, 0.1, "sine", 0.08); playTone(659, 0.1, "sine", 0.08, null, 0.07); playTone(784, 0.18, "sine", 0.08, null, 0.14); },
+      bomb: () => { playTone(145, 0.25, "sawtooth", 0.09, 44); playTone(90, 0.2, "square", 0.05, 34, 0.02); },
+      miss: () => playTone(210, 0.16, "triangle", 0.07, 110),
+      tick: () => playTone(880, 0.05, "sine", 0.04),
+      end: () => { playTone(523, 0.12, "triangle", 0.07); playTone(659, 0.12, "triangle", 0.07, null, 0.1); playTone(784, 0.26, "triangle", 0.08, null, 0.2); },
+    };
+
+    function syncSoundUI() {
+      $("btnSound").textContent = ui.soundOn ? "🔊" : "🔇";
+      $("btnSoundProf").textContent = ui.soundOn ? "Yoqilgan" : "O‘chirilgan";
+    }
+    async function toggleSound() {
+      ui.soundOn = !ui.soundOn;
+      syncSoundUI();
+      if (ui.soundOn) sfx.star(1);
+      try { await api("/api/settings/sound", "POST", { soundOn: ui.soundOn }); } catch {}
+    }
+    $("btnSound").addEventListener("click", toggleSound);
+    $("btnSoundProf").addEventListener("click", toggleSound);
+
+    function loadAdsgramScript(blockId) {
+      if (!blockId || ui.adsgramCtrl) return;
+      const sc = document.createElement("script");
+      sc.src = "https://sad.adsgram.ai/js/sad.min.js";
+      sc.onload = () => {
+        try { ui.adsgramCtrl = window.Adsgram?.init({ blockId: String(blockId) }); } catch {}
+      };
+      document.head.appendChild(sc);
+    }
+
+    function applyState(stateData) {
+      ui.server = stateData;
+      const u = stateData.user;
+      const lim = stateData.limits;
+      const cfg = stateData.config;
+      ui.soundOn = Boolean(u.soundOn);
+
+      if (cfg.adsgramBlockId) loadAdsgramScript(cfg.adsgramBlockId);
+      if (cfg.devMode && !tg?.initData) {
+        $("envBanner").textContent = "ℹ️ Lokal test (DEV_MODE) rejimida ishlayapti. Telegram ichida ochilganda haqiqiy akkaunt ulanadi.";
+        $("envBanner").classList.remove("hidden");
+      } else {
+        $("envBanner").classList.add("hidden");
+      }
+
+      $("hudLives").textContent = `${u.lives}/${lim.maxLives}`;
+      $("hudBalance").textContent = fmt(u.balance);
+      $("storeBal").textContent = fmt(u.balance);
+      $("bestScore").textContent = fmt(u.best);
+      $("bestReflexScore").textContent = fmt(u.bestReflex);
+      $("myRank").textContent = `#${stateData.myRank}`;
+      $("weeklyScore").textContent = fmt(u.weekly);
+      $("adsInfo").textContent = `${u.adsToday} / ${lim.adsLimit}`;
+      $("adsBar").style.width = `${Math.min(100, (u.adsToday / lim.adsLimit) * 100)}%`;
+
+      $("profName").textContent = u.firstName || "O‘yinchi";
+      $("profAvatar").textContent = (u.firstName || "Y")[0].toUpperCase();
+      $("profIdCode").textContent = u.profileId;
+      $("statProfileId").textContent = u.profileId;
+      $("vipModalProfId").textContent = u.profileId;
+      $("buyModalProfId").textContent = u.profileId;
+      $("refCount").textContent = fmt(u.referralCount);
+      $("refBonus").textContent = `${fmt(u.referralBonus)} ball`;
+      $("refInput").value = u.referralLink;
+
+      $("headerVipBadge").classList.toggle("hidden", !lim.isVip);
+      $("profVipChip").classList.toggle("hidden", !lim.isVip);
+      $("vipBadgeTag").textContent = lim.isVip ? "FAOL" : "Premium";
+      if (lim.isVip) {
+        const dLeft = Math.max(1, Math.ceil((u.vipUntil * 1000 - Date.now()) / 86400000));
+        $("vipStatusText").textContent = `Faol: ${dLeft} kun qoldi (${new Date(u.vipUntil * 1000).toLocaleDateString("uz-UZ")} gacha)`;
+      } else {
+        $("vipStatusText").textContent = "Cheklangan elit maqom — maksimal imkoniyatlar va bonuslar.";
+      }
+
+      $("btnDailyBonus").disabled = Boolean(u.dailyClaimed);
+      $("dailyLabel").textContent = u.dailyClaimed ? "Bugungi sovg‘a olindi" : "Kunlik sovg‘ani olish";
+      $("dailyRewardTag").textContent = u.dailyClaimed ? "✓ Ertaga" : `+${lim.dailyLives} ♥ · +${lim.dailyPoints} ★`;
+      $("adLivesTitle").textContent = `+${lim.adLives} jon olish`;
+      $("adPointsTitle").textContent = `+${lim.adPoints} bonus ball`;
+      const adsDisabled = cfg.adsMode === "disabled" || u.adsToday >= lim.adsLimit;
+      $("btnAdLives").disabled = adsDisabled;
+      $("btnAdDaily").disabled = adsDisabled;
+
+      $("statGames").textContent = fmt(u.gamesPlayed);
+      $("statBestCombo").textContent = `x${u.bestCombo}`;
+      $("statCatch").textContent = `${fmt(u.totalStars)} / ${fmt(u.totalDiamonds)}`;
+
+      syncSoundUI();
+      syncModeUI();
+      syncStoreTabUI();
+      syncFilterUI();
+      renderChannels();
+      renderVipPlans();
+      renderVipReqStatus();
+      renderStarPacks();
+      renderBuyHistory();
+      renderRewards();
+      renderHistory();
+      renderLeaderboard();
+    }
+
+    function syncModeUI() {
+      document.querySelectorAll(".mode-btn").forEach((x) => {
+        const act = x.dataset.mode === ui.gameMode;
+        x.classList.toggle("border-[var(--primary)]", act);
+        x.classList.toggle("bg-emerald-500/15", act);
+        x.classList.toggle("border-[var(--border)]", !act);
+        x.classList.toggle("bg-[var(--content)]", !act);
+      });
+      if (!g.run) {
+        $("legendCatcher").classList.toggle("hidden", ui.gameMode !== "catcher");
+        $("legendReflex").classList.toggle("hidden", ui.gameMode !== "reflex");
+      }
+    }
+
+    function syncStoreTabUI() {
+      const isBuy = ui.storeTab === "buy";
+      $("storeRewardsPanel").classList.toggle("hidden", isBuy);
+      $("storeBuyPanel").classList.toggle("hidden", !isBuy);
+      document.querySelectorAll(".store-tab-btn").forEach((x) => {
+        const act = x.dataset.st === ui.storeTab;
+        x.classList.toggle("bg-[var(--primary)]", act);
+        x.classList.toggle("text-[var(--primary-foreground)]", act);
+        x.classList.toggle("text-[var(--muted-foreground)]", !act);
+      });
+    }
+
+    function syncFilterUI() {
+      document.querySelectorAll(".filter-btn").forEach((x) => {
+        const act = x.dataset.f === ui.filter;
+        x.classList.toggle("bg-[var(--primary)]", act);
+        x.classList.toggle("text-[var(--primary-foreground)]", act);
+        x.classList.toggle("bg-[var(--card)]", !act);
+        x.classList.toggle("border", !act);
+        x.classList.toggle("text-[var(--muted-foreground)]", !act);
+      });
+    }
+
+    function renderPayGrid(containerId) {
+      const grid = $(containerId);
+      grid.textContent = "";
+      const methods = ui.server?.config?.payMethods || [];
+      methods.forEach((m) => {
+        const active = ui.selectedPayMethod === m.id;
+        const b = el("button", `py-2 px-1 rounded-xl border text-xs font-bold cursor-pointer transition ${active ? "border-[var(--primary)] bg-emerald-500/15 text-[var(--foreground)]" : "border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)]"}`, m.label);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          ui.selectedPayMethod = m.id;
+          renderPayGrid(containerId);
+        });
+        grid.appendChild(b);
+      });
+    }
+
+    function renderVipPlans() {
+      const grid = $("vipPlansGrid");
+      grid.textContent = "";
+      const plans = ui.server?.config?.vipPlans || [];
+      plans.forEach((plan) => {
+        const active = ui.selectedVipPlanId === plan.id;
+        const b = el("button", `p-2 rounded-xl border ${active ? "border-amber-400 bg-amber-500/20" : "border-amber-500/30 bg-[var(--content)]"} text-center cursor-pointer hover:opacity-90 active:scale-[0.98] transition min-w-0`);
+        b.type = "button";
+        b.append(
+          el("div", "text-xs font-extrabold whitespace-nowrap", plan.title),
+          el("div", "text-xs text-[var(--muted-foreground)]", plan.badge),
+          el("div", "text-xs font-black text-amber-500 mt-1 tabular-nums whitespace-nowrap", `${fmt(plan.priceUzs)}`),
+          el("div", "text-xs text-[var(--muted-foreground)] tabular-nums whitespace-nowrap", "so‘m"),
+          el("div", "text-xs font-semibold text-amber-500/90 tabular-nums whitespace-nowrap mt-0.5", `${fmt(plan.priceStars)} ⭐`)
+        );
+        b.addEventListener("click", () => {
+          ui.selectedVipPlanId = plan.id;
+          renderVipPlans();
+          renderVipReqStatus();
+        });
+        grid.appendChild(b);
+      });
+    }
+
+    function renderVipReqStatus() {
+      const box = $("vipReqStatus");
+      box.textContent = "";
+      const plans = ui.server?.config?.vipPlans || [];
+      const selectedPlan = plans.find((p) => p.id === ui.selectedVipPlanId) || plans[1];
+      const isVip = Boolean(ui.server?.limits?.isVip);
+      if (selectedPlan) {
+        $("btnVipApply").textContent = isVip
+          ? `👑 VIP muddatini uzaytirish — ${fmt(selectedPlan.priceUzs)} so‘m`
+          : `👑 VIP sotib olish — ${fmt(selectedPlan.priceUzs)} so‘m`;
+      }
+      const latest = (ui.server?.vipRequests || []).find((r) => r.status === "pending");
+      if (!latest) { box.classList.add("hidden"); return; }
+      const left = el("div", "min-w-0");
+      left.append(
+        el("div", "font-bold truncate", `${latest.title} — ${fmt(latest.priceUzs)} so‘m`),
+        el("div", "text-xs text-[var(--muted-foreground)]", `Admin tekshirmoqda · ${latest.payLabel}`)
+      );
+      const badge = el("span", "px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-xs font-bold shrink-0", "Kutilmoqda");
+      box.append(left, badge);
+      box.classList.remove("hidden");
+    }
+
+    function showPayInfo(pay, instructions) {
+      $("payInfoTitle").textContent = `${pay.title} (${pay.payLabel})`;
+      $("payInfoCard").textContent = instructions.card;
+      $("payInfoHolder").textContent = instructions.holder;
+      $("payInfoAmount").textContent = `${fmt(pay.amountUzs)} so‘m`;
+      $("payInfoRef").textContent = instructions.reference;
+      $("payInfoNote").textContent = `${instructions.note}. So‘rov adminga yuborildi — tasdiqlangach bot xabar beradi.`;
+      $("payInfoModal").classList.remove("hidden");
+    }
+    $("payInfoClose").addEventListener("click", () => $("payInfoModal").classList.add("hidden"));
+    $("payInfoCopy").addEventListener("click", () => {
+      navigator.clipboard?.writeText($("payInfoCard").textContent.replace(/\s+/g, "")).catch(() => {});
+      toast("Karta raqami nusxalandi!");
+    });
+
+    async function submitPayment(kind, itemId, note, btn) {
+      const method = ui.selectedPayMethod;
+      btn.disabled = true;
+      try {
+        const res = await api("/api/payments/create", "POST", { kind, itemId, method, note });
+        if (res.state) applyState(res.state);
+        if (method === "stars" && res.invoiceLink) {
+          if (tg?.openInvoice) {
+            tg.openInvoice(res.invoiceLink, async (status) => {
+              if (status === "paid") {
+                haptic("success");
+                toast("✅ Telegram Stars to‘lovi qabul qilindi!");
+                setTimeout(() => refreshState(), 1000);
+              } else if (status === "cancelled") {
+                toast("To‘lov bekor qilindi.");
+              }
+            });
+          } else {
+            window.open(res.invoiceLink, "_blank", "noopener");
+          }
+        } else if (res.instructions) {
+          haptic("success");
+          showPayInfo(res.payment, res.instructions);
+        }
+        return true;
+      } catch (err) {
+        haptic("error");
+        toast(err.message);
+        return false;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    $("btnVipApply").addEventListener("click", () => {
+      const plans = ui.server?.config?.vipPlans || [];
+      const plan = plans.find((p) => p.id === ui.selectedVipPlanId) || plans[1];
+      if (!plan) return;
+      $("vipModalBadge").textContent = `👑 ${plan.badge}`;
+      $("vipModalTitle").textContent = `${plan.title} VIP`;
+      $("vipModalPrice").textContent = `${fmt(plan.priceUzs)} so‘m`;
+      $("vipModalStars").textContent = `yoki ${fmt(plan.priceStars)} Telegram Stars`;
+      $("vipNoteInput").value = "";
+      renderPayGrid("vipPayGrid");
+      $("vipModal").classList.remove("hidden");
+    });
+    $("vipCancel").addEventListener("click", () => $("vipModal").classList.add("hidden"));
+    $("vipForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const ok = await submitPayment("vip", ui.selectedVipPlanId, $("vipNoteInput").value.trim(), $("vipSubmit"));
+      if (ok) $("vipModal").classList.add("hidden");
+    });
+
+    function renderStarPacks() {
+      const list = $("starPacksList");
+      list.textContent = "";
+      (ui.server?.config?.starPacks || []).forEach((pack) => {
+        const card = el("div", "bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex items-center justify-between gap-3");
+        const left = el("div", "min-w-0");
+        const badgeRow = el("div", "flex items-center gap-1.5 mb-1");
+        badgeRow.appendChild(el("span", "inline-block px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-xs font-bold", pack.badge));
+        if (pack.bonus > 0) badgeRow.appendChild(el("span", "inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-xs font-bold", `+${fmt(pack.bonus)} bonus`));
+        left.append(
+          badgeRow,
+          el("div", "text-base font-black tabular-nums", `★ ${fmt(pack.stars + pack.bonus)} ball`),
+          el("div", "text-xs text-[var(--muted-foreground)] tabular-nums", pack.bonus > 0 ? `${fmt(pack.stars)} asosiy + ${fmt(pack.bonus)} bonus` : `${fmt(pack.stars)} ta yulduz (ball)`)
+        );
+        const right = el("div", "flex flex-col items-end gap-1 shrink-0");
+        right.append(
+          el("div", "text-xs font-black text-amber-500 tabular-nums", `${fmt(pack.priceUzs)} so‘m`),
+          el("div", "text-xs text-[var(--muted-foreground)] tabular-nums", `${fmt(pack.priceStars)} TG Stars`)
+        );
+        const btn = el("button", "mt-0.5 px-3.5 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold cursor-pointer hover:opacity-95 active:scale-[0.98] transition", "Olish");
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          ui.selectedPack = pack;
+          $("buyModalBadge").textContent = `★ ${pack.badge}`;
+          $("buyModalTitle").textContent = `${fmt(pack.stars + pack.bonus)} ★`;
+          $("buyModalPrice").textContent = `${fmt(pack.priceUzs)} so‘m`;
+          $("buyModalStars").textContent = `yoki ${fmt(pack.priceStars)} Telegram Stars`;
+          renderPayGrid("buyPayGrid");
+          $("buyStarsModal").classList.remove("hidden");
+        });
+        right.appendChild(btn);
+        card.append(left, right);
+        list.appendChild(card);
+      });
+    }
+
+    function renderBuyHistory() {
+      const box = $("buyHistory");
+      box.textContent = "";
+      const items = ui.server?.purchases || [];
+      if (!items.length) { box.textContent = "Hozircha xaridlar yo‘q."; return; }
+      items.forEach((p) => {
+        const st = STATUS_BADGE[p.status] || STATUS_BADGE.pending;
+        const dt = new Date(p.createdAt * 1000).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const row = el("div", "flex items-center justify-between gap-2 py-2 border-b border-[var(--border)] last:border-b-0");
+        const l = el("div", "min-w-0");
+        l.append(
+          el("div", "font-bold text-[var(--foreground)] truncate", `+${fmt(p.totalStars)} ★ (${fmt(p.priceUzs)} so‘m)`),
+          el("div", "text-xs text-[var(--muted-foreground)] truncate", `${p.payLabel} · ${dt}`)
+        );
+        row.append(l, el("span", `px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${st.cls}`, st.text));
+        box.appendChild(row);
+      });
+    }
+
+    $("buyCancel").addEventListener("click", () => $("buyStarsModal").classList.add("hidden"));
+    $("buyStarsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!ui.selectedPack) return;
+      const ok = await submitPayment("stars", ui.selectedPack.id, "", $("buySubmit"));
+      if (ok) $("buyStarsModal").classList.add("hidden");
+    });
+
+    function renderChannels() {
+      const list = $("channelsList");
+      list.textContent = "";
+      const channels = ui.server?.channels || [];
+      const claimedCount = channels.filter((ch) => ch.claimed).length;
+      $("channelsProgress").textContent = `${claimedCount} / ${channels.length}`;
+      channels.forEach((ch) => {
+        const row = el("div", "flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--content)]");
+        const left = el("div", "min-w-0");
+        left.append(
+          el("div", "text-xs font-extrabold truncate", ch.title),
+          el("div", "text-xs text-[var(--muted-foreground)] truncate", `${ch.handle} · +${ch.lives} ♥ · +${ch.points} ★`)
+        );
+        const btn = el("button", `px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition ${ch.claimed ? "bg-emerald-500/15 text-emerald-500 cursor-default" : "bg-sky-500 text-white hover:opacity-90"}`, ch.claimed ? "✓ Olindi" : "Obuna");
+        btn.type = "button";
+        btn.disabled = ch.claimed;
+        btn.addEventListener("click", () => {
+          if (ch.claimed) return;
+          ui.selectedChannel = ch;
+          $("chModalTitle").textContent = ch.handle;
+          $("chModalSub").textContent = ch.sub;
+          $("chModalReward").textContent = `Mukofot: +${ch.lives} ♥ · +${ch.points} ★`;
+          $("chModalLink").href = ch.url;
+          $("chModalVerify").disabled = false;
+          $("chModalVerify").textContent = "2. Obunani tekshirish";
+          $("channelModal").classList.remove("hidden");
+        });
+        row.append(left, btn);
+        list.appendChild(row);
+      });
+    }
+
+    $("chModalLink").addEventListener("click", (e) => {
+      const ch = ui.selectedChannel;
+      if (ch && tg?.openTelegramLink && ch.url.startsWith("https://t.me/")) {
+        e.preventDefault();
+        tg.openTelegramLink(ch.url);
+      }
+    });
+    $("chModalCancel").addEventListener("click", () => $("channelModal").classList.add("hidden"));
+    $("chModalVerify").addEventListener("click", async () => {
+      const ch = ui.selectedChannel;
+      if (!ch) return;
+      $("chModalVerify").disabled = true;
+      try {
+        const res = await api("/api/channels/verify", "POST", { channelId: ch.id });
+        applyState(res.state);
+        $("channelModal").classList.add("hidden");
+        sfx.heart();
+        haptic("success");
+        toast(`✓ Obuna tasdiqlandi! +${res.livesAdded} ♥ · +${res.pointsAdded} ★`);
+      } catch (err) {
+        haptic("error");
+        toast(err.message);
+      } finally {
+        $("chModalVerify").disabled = false;
+      }
+    });
+
+    function renderRewards() {
+      const list = $("rewardsList");
+      list.textContent = "";
+      const bal = ui.server?.user?.balance || 0;
+      (ui.server?.config?.rewards || [])
+        .filter((r) => ui.filter === "all" || r.category === ui.filter)
+        .forEach((item) => {
+          const ok = bal >= item.cost;
+          const pct = Math.min(100, Math.round((bal / item.cost) * 100));
+          const card = el("div", "bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 space-y-2.5");
+          const top = el("div", "flex items-center justify-between gap-3");
+          const left = el("div", "min-w-0");
+          left.append(
+            el("span", "inline-block px-2 py-0.5 rounded-full bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)] mb-1", item.badge),
+            el("div", "text-sm font-extrabold", item.title),
+            el("div", "text-xs text-[var(--muted-foreground)]", item.sub)
+          );
+          const right = el("div", "flex flex-col items-end gap-1.5 shrink-0");
+          right.appendChild(el("span", "text-xs font-extrabold text-amber-500 tabular-nums", `${fmt(item.cost)} ball`));
+          const btn = el("button", `px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${ok ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)] text-[var(--muted-foreground)]"}`, ok ? "Almashtirish" : "Yetmaydi");
+          btn.type = "button";
+          btn.addEventListener("click", () => {
+            if (!ok) return toast(`Yana ${fmt(item.cost - bal)} ball kerak`);
+            ui.selectedReward = item;
+            $("wdBadge").textContent = item.badge;
+            $("wdTitle").textContent = item.title;
+            $("wdCost").textContent = `${fmt(item.cost)} ball yechiladi`;
+            $("wdLabel").textContent = item.label;
+            const inp = $("wdInput");
+            inp.placeholder = item.ph;
+            inp.value = "";
+            inp.setAttribute("inputmode", item.type === "card" || item.type === "id" ? "numeric" : "text");
+            $("wdError").classList.add("hidden");
+            $("wdModal").classList.remove("hidden");
+          });
+          right.appendChild(btn);
+          top.append(left, right);
+          card.appendChild(top);
+          if (!ok) {
+            const w = el("div", "space-y-1");
+            const row = el("div", "flex justify-between text-xs text-[var(--muted-foreground)]");
+            row.append(el("span", "", `Yana ${fmt(item.cost - bal)} ball`), el("span", "tabular-nums font-semibold", `${pct}%`));
+            const tr = el("div", "w-full h-1.5 rounded-full bg-[var(--content)] overflow-hidden");
+            const fl = el("div", "h-full bg-amber-400"); fl.style.width = `${pct}%`;
+            tr.appendChild(fl); w.append(row, tr); card.appendChild(w);
+          }
+          list.appendChild(card);
+        });
+    }
+
+    function renderHistory() {
+      const box = $("wdHistory");
+      box.textContent = "";
+      const items = ui.server?.history || [];
+      if (!items.length) { box.textContent = "Hozircha so‘rovlar yo‘q."; return; }
+      items.forEach((h) => {
+        const st = STATUS_BADGE[h.status] || STATUS_BADGE.pending;
+        const dt = new Date(h.createdAt * 1000).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const row = el("div", "flex items-center justify-between gap-2 py-2 border-b border-[var(--border)] last:border-b-0");
+        const l = el("div", "min-w-0");
+        l.append(
+          el("div", "font-bold text-[var(--foreground)] truncate", h.title),
+          el("div", "text-xs text-[var(--muted-foreground)] truncate", `${h.dest} · ${dt}`)
+        );
+        row.append(l, el("span", `px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${st.cls}`, st.text));
+        box.appendChild(row);
+      });
+    }
+
+    function renderLeaderboard() {
+      const rows = ui.server?.leaderboard || [];
+      const myRank = ui.server?.myRank || 1;
+      const gap = ui.server?.rankGap;
+      $("rankGapBanner").textContent = !gap
+        ? "🥇 Siz haftalik reyting yetakchisisiz!"
+        : `#${gap.targetRank} o‘rindagi ${gap.targetName}dan o‘tish uchun yana ${fmt(gap.needed)} ball kerak`;
+      const list = $("leaderList");
+      list.textContent = "";
+      if (!rows.length) {
+        list.appendChild(el("div", "text-xs text-center text-[var(--muted-foreground)] py-3", "Hozircha natijalar yo‘q."));
+        return;
+      }
+      const medals = ["🥇", "🥈", "🥉"];
+      rows.forEach((r, i) => {
+        const row = el("div", `flex items-center justify-between p-2.5 rounded-xl ${r.me ? "bg-[var(--content)] border border-[var(--border)]" : ""}`);
+        const l = el("div", "flex items-center gap-2.5 min-w-0");
+        l.append(
+          el("span", "w-7 h-7 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-center text-xs font-extrabold shrink-0", medals[i] || String(i + 1)),
+          el("span", "text-sm font-bold truncate", `${r.name}${r.isVip ? " 👑" : ""}`)
+        );
+        row.append(l, el("span", "text-sm font-extrabold text-emerald-500 tabular-nums shrink-0", `${fmt(r.score)} ball`));
+        list.appendChild(row);
+      });
+      if (myRank > 10) {
+        list.appendChild(el("div", "text-xs text-center text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)]", `Sizning o‘rningiz: #${myRank}`));
+      }
+    }
+
+    async function runRewardedAd(purpose, sessionId = null) {
+      if (ui.adRunning) return;
+      const cfg = ui.server?.config || {};
+      if (cfg.adsMode === "disabled") {
+        toast("Reklama xizmati hali sozlanmagan.");
+        return;
+      }
+      ui.adRunning = true;
+      try {
+        if (ui.adsgramCtrl) {
+          await ui.adsgramCtrl.show();
+        } else {
+          // Dev fallback timer modal
+          await new Promise((resolve) => {
+            const modal = $("adModal"), bar = $("adBar"), sec = $("adSec");
+            modal.classList.remove("hidden");
+            const start = Date.now(), total = 1800;
+            const iv = setInterval(() => {
+              const elap = Date.now() - start;
+              bar.style.width = `${Math.min(100, (elap / total) * 100)}%`;
+              sec.textContent = `${Math.max(0, Math.ceil((total - elap) / 1000))} soniya qoldi`;
+              if (elap >= total) {
+                clearInterval(iv);
+                modal.classList.add("hidden");
+                bar.style.width = "0%";
+                resolve();
+              }
+            }, 60);
+          });
+        }
+        const res = await api("/api/ads/claim", "POST", { purpose, sessionId });
+        applyState(res.state);
+        haptic("success");
+        return res;
+      } catch (err) {
+        haptic("error");
+        toast(err.message || "Reklama bekor qilindi.");
+        return null;
+      } finally {
+        ui.adRunning = false;
+      }
+    }
+
+    $("btnDailyBonus").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/daily-bonus", "POST");
+        applyState(res.state);
+        sfx.heart();
+        haptic("success");
+        toast(`Kunlik sovg‘a: +${res.livesAdded} jon va +${res.pointsAdded} ball!`);
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+    $("btnAdLives").addEventListener("click", async () => {
+      const res = await runRewardedAd("life");
+      if (res) { sfx.heart(); toast(`+${res.livesAdded} jon qo‘shildi!`); }
+    });
+    $("btnAdDaily").addEventListener("click", async () => {
+      const res = await runRewardedAd("points");
+      if (res) { sfx.diamond(); toast(`+${res.pointsAdded} bonus ball qo‘shildi!`); }
+    });
+
+    $("wdCancel").addEventListener("click", () => $("wdModal").classList.add("hidden"));
+    $("wdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const item = ui.selectedReward; if (!item) return;
+      $("wdError").classList.add("hidden");
+      $("wdSubmit").disabled = true;
+      try {
+        const res = await api("/api/withdraw", "POST", { rewardId: item.id, dest: $("wdInput").value.trim() });
+        applyState(res.state);
+        $("wdModal").classList.add("hidden");
+        sfx.end();
+        haptic("success");
+        toast("So‘rov yuborildi! Admin ko‘rib chiqadi.");
+      } catch (err) {
+        $("wdError").textContent = err.message;
+        $("wdError").classList.remove("hidden");
+        haptic("error");
+      } finally {
+        $("wdSubmit").disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.addEventListener("click", () => { ui.gameMode = b.dataset.mode; syncModeUI(); });
+    });
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const t = b.dataset.tab;
+        if (t !== "play" && g.run && !g.paused) pauseGame();
+        ["play", "store", "rank", "profile"].forEach((k) => $(`tab-${k}`).classList.toggle("hidden", k !== t));
+        document.querySelectorAll(".nav-btn").forEach((x) => {
+          x.classList.toggle("text-[var(--primary)]", x === b);
+          x.classList.toggle("text-[var(--muted-foreground)]", x !== b);
+        });
+      });
+    });
+    document.querySelectorAll(".store-tab-btn").forEach((b) => {
+      b.addEventListener("click", () => { ui.storeTab = b.dataset.st; syncStoreTabUI(); });
+    });
+    $("btnQuickBuyStars").addEventListener("click", () => {
+      if (g.run && !g.paused) pauseGame();
+      ui.storeTab = "buy";
+      ["play", "store", "rank", "profile"].forEach((k) => $(`tab-${k}`).classList.toggle("hidden", k !== "store"));
+      document.querySelectorAll(".nav-btn").forEach((x) => {
+        const act = x.dataset.tab === "store";
+        x.classList.toggle("text-[var(--primary)]", act);
+        x.classList.toggle("text-[var(--muted-foreground)]", !act);
+      });
+      syncStoreTabUI();
+    });
+    document.querySelectorAll(".filter-btn").forEach((b) => {
+      b.addEventListener("click", () => { ui.filter = b.dataset.f; syncFilterUI(); renderRewards(); });
+    });
+    $("btnCopyRef").addEventListener("click", () => {
+      navigator.clipboard?.writeText($("refInput").value).catch(() => {});
+      $("btnCopyRef").textContent = "✓ Nusxa";
+      toast("Referal havola nusxalandi!");
+      setTimeout(() => { $("btnCopyRef").textContent = "Nusxa"; }, 1800);
+    });
+    $("btnCopyId").addEventListener("click", () => {
+      const pid = ui.server?.user?.profileId || "";
+      navigator.clipboard?.writeText(pid).catch(() => {});
+      $("btnCopyId").textContent = "✓ Nusxa";
+      toast(`Profil ID nusxalandi: ${pid}`);
+      setTimeout(() => { $("btnCopyId").textContent = "ID nusxa"; }, 1800);
+    });
+
+    // ========= Canvas Engine =========
+    const canvas = $("canvas");
+    const ctx = canvas.getContext("2d");
+    const W = 380, H = 430;
+    function setupCanvasDPR() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    setupCanvasDPR();
+
+    const bgStars = Array.from({ length: 28 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H, r: 0.8 + (i % 3) * 0.6, s: 14 + (i % 4) * 7, p: i * 1.1 }));
+    const g = {
+      run: false, paused: false, mode: "catcher", score: 0, combo: 1, maxCombo: 1, streak: 0,
+      starsCaught: 0, diamondsCaught: 0, bombsHit: 0, heartsCaught: 0, mistakes: 0, maxMistakes: 3,
+      time: 35, totalTime: 35, lastSecTick: 35, turbo: 0, magnet: 0, shake: 0,
+      bx: W / 2, targetBx: W / 2, prevBx: W / 2, bw: 68, bh: 18,
+      items: [], targets: [], pops: [], particles: [], spawn: 0, last: 0, raf: 0, l: false, r: false,
+    };
+
+    function getColors() {
+      const st = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains("light");
+      return {
+        bg: st.getPropertyValue("--content").trim() || (isLight ? "#e2e8f0" : "#1a2d28"),
+        basket: g.turbo > 0 ? "#f59e0b" : g.magnet > 0 ? "#0ea5e9" : (st.getPropertyValue("--primary").trim() || "#10b981"),
+        isLight,
+      };
+    }
+
+    function burst(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5, sp = 70 + Math.random() * 120;
+        g.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: 2.2 + Math.random() * 2.4, color, life: 0.36 + Math.random() * 0.2, maxLife: 0.56 });
+      }
+    }
+
+    function drawBg(c) {
+      ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H);
+      const t = performance.now() / 1000;
+      for (const s of bgStars) {
+        ctx.fillStyle = c.isLight ? `rgba(15,23,42,${0.08 + 0.1 * Math.sin(t * 2 + s.p)})` : `rgba(248,250,252,${0.1 + 0.12 * Math.sin(t * 2 + s.p)})`;
+        ctx.beginPath(); ctx.arc(s.x, (s.y + t * s.s) % H, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawSharedFX(c) {
+      for (const p of g.particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      for (const p of g.pops) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life / 0.72); ctx.font = "800 17px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.strokeStyle = c.isLight ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.65)"; ctx.lineWidth = 3; ctx.strokeText(p.t, p.x, p.y);
+        ctx.fillStyle = p.color; ctx.fillText(p.t, p.x, p.y); ctx.restore();
+      }
+    }
+
+    function drawCatcher() {
+      const c = getColors(), by = H - 46;
+      ctx.save();
+      if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake * 9, (Math.random() - 0.5) * g.shake * 9);
+      drawBg(c);
+      const halos = { star: "rgba(250,204,21,0.22)", diamond: "rgba(14,165,233,0.26)", turbo: "rgba(245,158,11,0.32)", magnet: "rgba(56,189,248,0.28)", heart: "rgba(244,63,94,0.26)", bomb: "rgba(239,68,68,0.22)" };
+      const icons = { star: "⭐", diamond: "💎", turbo: "⚡", magnet: "🧲", heart: "❤️", bomb: "💣" };
+      for (const it of g.items) {
+        ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+        ctx.beginPath(); ctx.arc(0, 0, it.k === "diamond" ? 19 : 17, 0, Math.PI * 2); ctx.fillStyle = halos[it.k]; ctx.fill();
+        ctx.font = "25px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(icons[it.k], 0, 1);
+        ctx.restore();
+      }
+      ctx.save(); ctx.translate(g.bx, by + g.bh / 2); ctx.rotate(Math.max(-0.2, Math.min(0.2, (g.bx - g.prevBx) * 0.025)));
+      ctx.shadowColor = c.basket; ctx.shadowBlur = g.turbo > 0 || g.magnet > 0 ? 15 : 5;
+      ctx.fillStyle = c.basket; ctx.beginPath(); ctx.roundRect(-g.bw / 2, -g.bh / 2, g.bw, g.bh, [6, 6, 11, 11]); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,255,255,0.38)"; ctx.beginPath(); ctx.roundRect(-g.bw / 2 + 6, -g.bh / 2 + 3, g.bw - 12, 4, 2); ctx.fill();
+      ctx.restore();
+      drawSharedFX(c); ctx.restore();
+    }
+
+    function drawReflex() {
+      const c = getColors();
+      ctx.save();
+      if (g.shake > 0) ctx.translate((Math.random() - 0.5) * g.shake * 10, (Math.random() - 0.5) * g.shake * 10);
+      drawBg(c);
+      ctx.strokeStyle = c.isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)"; ctx.lineWidth = 2; ctx.strokeRect(12, 12, W - 24, H - 24);
+      const rings = { star: "#facc15", diamond: "#38bdf8", bomb: "#ef4444" };
+      const icons = { star: "⭐", diamond: "💎", bomb: "💣" };
+      for (const t of g.targets) {
+        const frac = Math.max(0, t.life / t.maxLife), r = t.r * (0.55 + 0.45 * frac);
+        ctx.save(); ctx.translate(t.x, t.y);
+        ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+        ctx.fillStyle = t.k === "bomb" ? "rgba(239,68,68,0.22)" : t.k === "diamond" ? "rgba(14,165,233,0.22)" : "rgba(250,204,21,0.2)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.strokeStyle = rings[t.k]; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.font = `${Math.max(18, Math.round(r * 1.15))}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(icons[t.k], 0, 1);
+        ctx.restore();
+      }
+      drawSharedFX(c); ctx.restore();
+    }
+
+    function updateHUD() {
+      const lim = ui.server?.limits || { isVip: false };
+      const s = Math.ceil(g.time);
+      $("stageTime").textContent = `${s}s`;
+      $("stageTime").classList.toggle("text-rose-500", s <= 6);
+      $("stageTime").classList.toggle("animate-urgent", s <= 6);
+      $("timeBar").style.width = `${(g.time / g.totalTime) * 100}%`;
+      $("timeBar").classList.toggle("bg-rose-500", s <= 6);
+      $("timeBar").classList.toggle("bg-emerald-500", s > 6);
+      $("stageScore").textContent = fmt(g.score);
+
+      if (g.mode === "reflex") {
+        $("stageThirdLabel").textContent = "Xatolar";
+        const left = Math.max(0, g.maxMistakes - g.mistakes);
+        $("stageCombo").textContent = `${"♥".repeat(left)}${"·".repeat(g.maxMistakes - left)}`;
+        $("stageCombo").className = "text-base font-extrabold tabular-nums text-rose-500";
+        $("streakLabel").textContent = `Kombo x${g.combo} zanjiri`;
+        const mod = g.combo >= 3 ? 6 : g.streak % 6;
+        $("streakText").textContent = g.combo >= 3 ? "MAX!" : `${mod} / 6`;
+        $("streakBar").style.width = g.combo >= 3 ? "100%" : `${(mod / 6) * 100}%`;
+        $("turboPill").classList.add("hidden"); $("magnetPill").classList.add("hidden");
+        $("rushPill").classList.toggle("hidden", !(g.time <= 10 && g.time > 0));
+      } else {
+        $("stageThirdLabel").textContent = "Kombo";
+        $("stageCombo").textContent = `x${g.combo * (g.turbo > 0 ? 2 : 1)}`;
+        $("stageCombo").className = "text-base font-extrabold tabular-nums";
+        $("streakLabel").textContent = "Kombo zanjiri";
+        const mod = g.combo >= 3 ? 8 : g.streak % 8;
+        $("streakText").textContent = g.combo >= 3 ? "MAX!" : `${mod} / 8`;
+        $("streakBar").style.width = g.combo >= 3 ? "100%" : `${(mod / 8) * 100}%`;
+        $("turboPill").classList.toggle("hidden", g.turbo <= 0);
+        if (g.turbo > 0) $("turboPill").textContent = `⚡ 2x · ${g.turbo.toFixed(1)}s`;
+        $("magnetPill").classList.toggle("hidden", g.magnet <= 0);
+        if (g.magnet > 0) $("magnetPill").textContent = `🧲 ${g.magnet.toFixed(1)}s`;
+        $("rushPill").classList.toggle("hidden", !(g.time <= 10 && g.time > 0 && g.turbo <= 0 && g.magnet <= 0));
+      }
+      $("vipPlayPill").classList.toggle("hidden", !lim.isVip);
+    }
+
+    function loop(ts) {
+      if (!g.run || g.paused) return;
+      const dt = Math.min(0.05, (ts - g.last) / 1000 || 0.016); g.last = ts;
+      g.time = Math.max(0, g.time - dt);
+      const si = Math.ceil(g.time);
+      if (si <= 3 && si > 0 && si < g.lastSecTick) { g.lastSecTick = si; sfx.tick(); }
+      if (g.shake > 0) g.shake = Math.max(0, g.shake - dt * 3.8);
+
+      for (let i = g.particles.length - 1; i >= 0; i--) { const p = g.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; if (p.life <= 0) g.particles.splice(i, 1); }
+      for (let i = g.pops.length - 1; i >= 0; i--) { g.pops[i].y -= 42 * dt; g.pops[i].life -= dt; if (g.pops[i].life <= 0) g.pops.splice(i, 1); }
+
+      if (g.mode === "reflex") {
+        const elap = g.totalTime - g.time;
+        const maxT = elap > 18 ? 3 : elap > 8 ? 2 : 1;
+        g.spawn -= dt;
+        if (g.spawn <= 0 && g.targets.length < maxT) {
+          const r = Math.random(), bc = Math.min(0.38, 0.24 + elap * 0.005);
+          const k = r < bc ? "bomb" : r < bc + 0.24 ? "diamond" : "star";
+          const life = Math.max(k === "diamond" ? 0.55 : 0.68, (k === "diamond" ? 0.92 : 1.3) - elap * 0.02);
+          let x = 44 + Math.random() * (W - 88), y = 52 + Math.random() * (H - 96);
+          for (let tries = 0; tries < 8; tries++) { if (g.targets.every((t) => Math.hypot(t.x - x, t.y - y) > 62)) break; x = 44 + Math.random() * (W - 88); y = 52 + Math.random() * (H - 96); }
+          g.targets.push({ k, x, y, r: k === "diamond" ? 21 : 25, life, maxLife: life });
+          g.spawn = Math.max(0.32, 0.72 - elap * 0.014);
+        }
+        for (let i = g.targets.length - 1; i >= 0; i--) {
+          const t = g.targets[i]; t.life -= dt;
+          if (t.life <= 0) {
+            if (t.k !== "bomb") { g.mistakes++; g.streak = 0; g.combo = 1; g.shake = 0.65; g.pops.push({ x: t.x, y: t.y, t: "✖ O‘tdi!", color: "#f43f5e", life: 0.65 }); sfx.miss(); haptic("warning"); }
+            g.targets.splice(i, 1);
+          }
+        }
+        drawReflex();
+        if (g.mistakes >= g.maxMistakes) g.time = 0;
+      } else {
+        const elap = g.totalTime - g.time;
+        if (g.turbo > 0) g.turbo = Math.max(0, g.turbo - dt);
+        if (g.magnet > 0) g.magnet = Math.max(0, g.magnet - dt);
+        g.prevBx = g.bx;
+        if (g.l) g.targetBx -= 390 * dt;
+        if (g.r) g.targetBx += 390 * dt;
+        g.targetBx = Math.max(g.bw / 2 + 8, Math.min(W - g.bw / 2 - 8, g.targetBx));
+        g.bx += (g.targetBx - g.bx) * Math.min(1, dt * 24);
+        g.spawn -= dt;
+        if (g.spawn <= 0) {
+          const rush = g.time <= 10, r = Math.random();
+          const allowHeart = g.heartsCaught < 2;
+          const k = r < (rush ? 0.38 : 0.30) ? "bomb" : r < (rush ? 0.54 : 0.44) ? "diamond" : r < (rush ? 0.59 : 0.49) ? "turbo" : r < (rush ? 0.63 : 0.53) ? "magnet" : (allowHeart && r < (rush ? 0.65 : 0.55)) ? "heart" : "star";
+          g.items.push({ k, x: 28 + Math.random() * (W - 56), y: -22, vy: (k === "diamond" ? 225 : k === "bomb" ? 210 : 195) + Math.random() * 85 + elap * 3.9, vx: (k === "diamond" || k === "bomb") ? (Math.random() - 0.5) * 90 : 0, rot: 0, vrot: (Math.random() - 0.5) * 2.8 });
+          g.spawn = Math.max(0.22, 0.56 - elap * 0.01);
+        }
+        const by = H - 46;
+        const lim = ui.server?.limits || { maxLives: 8 };
+        const baseLives = ui.server?.user?.lives || 0;
+        for (let i = g.items.length - 1; i >= 0; i--) {
+          const it = g.items[i]; it.y += it.vy * dt; it.x += it.vx * dt; if (it.x < 22 || it.x > W - 22) it.vx *= -1; it.rot += it.vrot * dt;
+          if (g.magnet > 0 && (it.k === "star" || it.k === "diamond")) { const dx = g.bx - it.x, d = Math.hypot(dx, by - it.y); if (d < 145 && it.y > 50) it.x += (dx / Math.max(20, d)) * 270 * dt; }
+          if (it.y + 15 >= by && it.y - 15 <= by + g.bh && Math.abs(it.x - g.bx) <= g.bw / 2 + 10) {
+            if (it.k === "bomb") { g.streak = 0; g.combo = 1; g.turbo = 0; g.magnet = 0; g.bombsHit++; g.shake = 1; g.score = Math.max(0, g.score - 25); g.time = Math.max(0, g.time - 2); g.pops.push({ x: it.x, y: by - 12, t: "-25 · -2s", color: "#ef4444", life: 0.78 }); burst(it.x, by, "#ef4444", 14); sfx.bomb(); haptic("error"); }
+            else if (it.k === "turbo") { g.turbo = 3.5; g.pops.push({ x: it.x, y: by - 12, t: "⚡ 2x!", color: "#f59e0b", life: 0.7 }); burst(it.x, by, "#fbbf24", 10); sfx.turbo(); haptic("medium"); }
+            else if (it.k === "magnet") { g.magnet = 3.5; g.pops.push({ x: it.x, y: by - 12, t: "🧲!", color: "#0ea5e9", life: 0.7 }); burst(it.x, by, "#38bdf8", 10); sfx.magnet(); haptic("medium"); }
+            else if (it.k === "heart") {
+              if (baseLives + g.heartsCaught < lim.maxLives) { g.heartsCaught++; g.pops.push({ x: it.x, y: by - 12, t: "+1 ♥", color: "#f43f5e", life: 0.8 }); }
+              else { g.heartsCaught++; g.score += 12; g.pops.push({ x: it.x, y: by - 12, t: "+12", color: "#f43f5e", life: 0.8 }); }
+              burst(it.x, by, "#fb7185", 10); sfx.heart(); haptic("success");
+            } else {
+              g.streak++; g.combo = Math.min(3, 1 + Math.floor(g.streak / 8)); g.maxCombo = Math.max(g.maxCombo, g.combo);
+              if (it.k === "diamond") g.diamondsCaught++; else g.starsCaught++;
+              const pts = (it.k === "diamond" ? 8 : 3) * g.combo * (g.turbo > 0 ? 2 : 1); g.score += pts;
+              g.pops.push({ x: it.x, y: by - 12, t: `+${pts}`, color: it.k === "diamond" ? "#0ea5e9" : "#f59e0b", life: 0.7 });
+              burst(it.x, by, it.k === "diamond" ? "#38bdf8" : "#facc15", it.k === "diamond" ? 10 : 7);
+              if (it.k === "diamond") sfx.diamond(); else sfx.star(g.combo);
+            }
+            g.items.splice(i, 1);
+          } else if (it.y > H + 28) {
+            if (it.k === "star" || it.k === "diamond") { g.streak = 0; g.combo = 1; }
+            g.items.splice(i, 1);
+          }
+        }
+        drawCatcher();
+      }
+
+      updateHUD();
+      if (g.time <= 0) { finishGame(); return; }
+      g.raf = requestAnimationFrame(loop);
+    }
+
+    async function finishGame() {
+      g.run = false; g.paused = false; cancelAnimationFrame(g.raf);
+      $("stage").classList.add("hidden"); $("lobby").classList.remove("hidden"); $("channelsCard").classList.remove("hidden"); $("pauseOverlay").classList.add("hidden");
+      syncModeUI();
+      sfx.end();
+
+      const sessionId = ui.activeSessionId;
+      ui.activeSessionId = null;
+      if (!sessionId) return;
+
+      try {
+        const res = await api("/api/game/finish", "POST", {
+          sessionId,
+          score: Math.max(0, Math.round(g.score)),
+          starsCaught: g.starsCaught,
+          diamondsCaught: g.diamondsCaught,
+          bombsHit: g.bombsHit,
+          maxCombo: g.maxCombo,
+          mistakes: g.mistakes,
+          heartsCaught: g.heartsCaught,
+        });
+        ui.lastSessionId = res.sessionId;
+        ui.lastScore = res.totalScore;
+        ui.doubled = false;
+        applyState(res.state);
+
+        const u = res.state.user;
+        const lim = res.state.limits;
+        const cfg = res.state.config;
+        $("resBadge").textContent = res.isRecord ? "🏆 Yangi rekord!" : (g.mode === "reflex" && g.mistakes >= g.maxMistakes ? "3 xato — tugadi" : "O‘yin tugadi");
+        $("resBadge").className = res.isRecord ? "inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 text-xs font-extrabold" : "inline-block px-2.5 py-0.5 rounded-full bg-[var(--content)] text-xs font-bold text-[var(--muted-foreground)]";
+        $("resScore").textContent = `+${fmt(res.totalScore)} ball`;
+        $("resMeta").textContent = res.vipBonus > 0 ? `👑 VIP bonus: +${fmt(res.vipBonus)} | Balans: ${fmt(u.balance)}` : `Yangi balans: ${fmt(u.balance)} ball`;
+        $("resStars").textContent = g.starsCaught; $("resDiamonds").textContent = g.diamondsCaught;
+        $("resCombo").textContent = `x${g.maxCombo}`; $("resBombs").textContent = g.bombsHit;
+        const cantDouble = res.totalScore <= 0 || u.adsToday >= lim.adsLimit || cfg.adsMode === "disabled";
+        $("btnDouble").disabled = cantDouble;
+        $("btnDouble").textContent = u.adsToday >= lim.adsLimit ? "Reklama limiti tugagan" : "2x ball olish (Reklama)";
+        $("resultModal").classList.remove("hidden");
+        haptic(res.isRecord ? "success" : "light");
+      } catch (err) {
+        haptic("error");
+        toast(err.message);
+        refreshState();
+      }
+    }
+
+    function pauseGame() { if (!g.run || g.paused) return; g.paused = true; cancelAnimationFrame(g.raf); $("pauseOverlay").classList.remove("hidden"); }
+    function resumeGame() { if (!g.run || !g.paused) return; g.paused = false; g.last = performance.now(); $("pauseOverlay").classList.add("hidden"); g.raf = requestAnimationFrame(loop); }
+    function quitToLobby() {
+      g.run = false; g.paused = false; cancelAnimationFrame(g.raf);
+      ui.activeSessionId = null;
+      $("pauseOverlay").classList.add("hidden"); $("stage").classList.add("hidden"); $("lobby").classList.remove("hidden"); $("channelsCard").classList.remove("hidden");
+      syncModeUI();
+      refreshState();
+    }
+
+    async function startGame() {
+      ensureAudio();
+      $("btnStart").disabled = true;
+      try {
+        const res = await api("/api/game/start", "POST", { mode: ui.gameMode });
+        applyState(res.state);
+        ui.activeSessionId = res.sessionId;
+        cancelAnimationFrame(g.raf);
+        const dur = res.duration;
+        Object.assign(g, {
+          run: true, paused: false, mode: res.mode, score: 0, combo: 1, maxCombo: 1, streak: 0,
+          starsCaught: 0, diamondsCaught: 0, bombsHit: 0, heartsCaught: 0, mistakes: 0,
+          time: dur, totalTime: dur, lastSecTick: dur, turbo: 0, magnet: 0, shake: 0,
+          bx: W / 2, targetBx: W / 2, prevBx: W / 2, items: [], targets: [], pops: [], particles: [],
+          spawn: 0.2, last: performance.now(), l: false, r: false,
+        });
+        $("lobby").classList.add("hidden"); $("channelsCard").classList.add("hidden");
+        $("legendCatcher").classList.add("hidden"); $("legendReflex").classList.add("hidden");
+        $("pauseOverlay").classList.add("hidden"); $("stage").classList.remove("hidden");
+        $("stageHint").textContent = res.mode === "reflex" ? "Tez bosing! Yulduzni o‘tkazib yubormang va bombaga tegmang!" : "Savatni tez suring — tushib ketgan yulduz komboni buzadi!";
+        updateHUD();
+        if (res.mode === "reflex") drawReflex(); else drawCatcher();
+        g.raf = requestAnimationFrame(loop);
+      } catch (err) {
+        haptic("error");
+        toast(err.message);
+      } finally {
+        $("btnStart").disabled = false;
+      }
+    }
+
+    function coords(e) { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; }
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!g.run || g.paused) return;
+      if (g.mode === "reflex") {
+        const { x, y } = coords(e);
+        for (let i = g.targets.length - 1; i >= 0; i--) {
+          const t = g.targets[i], frac = Math.max(0, t.life / t.maxLife), hitR = t.r * (0.55 + 0.45 * frac) + 12;
+          if (Math.hypot(x - t.x, y - t.y) <= hitR) {
+            if (t.k === "bomb") { g.bombsHit++; g.mistakes++; g.streak = 0; g.combo = 1; g.shake = 1; g.score = Math.max(0, g.score - 30); g.pops.push({ x: t.x, y: t.y - 6, t: "-30 · ✖", color: "#ef4444", life: 0.72 }); burst(t.x, t.y, "#ef4444", 14); sfx.bomb(); haptic("error"); }
+            else { g.streak++; g.combo = Math.min(3, 1 + Math.floor(g.streak / 6)); g.maxCombo = Math.max(g.maxCombo, g.combo); if (t.k === "diamond") g.diamondsCaught++; else g.starsCaught++; const pts = (t.k === "diamond" ? 10 : 4) * g.combo; g.score += pts; g.pops.push({ x: t.x, y: t.y - 6, t: `+${pts}`, color: t.k === "diamond" ? "#0ea5e9" : "#f59e0b", life: 0.65 }); burst(t.x, t.y, t.k === "diamond" ? "#38bdf8" : "#facc15", 10); if (t.k === "diamond") sfx.diamond(); else sfx.star(g.combo); }
+            g.targets.splice(i, 1); return;
+          }
+        }
+        return;
+      }
+      canvas.setPointerCapture?.(e.pointerId);
+      g.targetBx = Math.max(g.bw / 2 + 8, Math.min(W - g.bw / 2 - 8, coords(e).x));
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (g.run && !g.paused && g.mode === "catcher") g.targetBx = Math.max(g.bw / 2 + 8, Math.min(W - g.bw / 2 - 8, coords(e).x));
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") g.l = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") g.r = true;
+      if (e.key === " " && g.run) { e.preventDefault(); if (g.paused) resumeGame(); else pauseGame(); }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") g.l = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") g.r = false;
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden && g.run && !g.paused) pauseGame(); });
+
+    $("btnStart").addEventListener("click", startGame);
+    $("btnPause").addEventListener("click", pauseGame);
+    $("btnResume").addEventListener("click", resumeGame);
+    $("btnQuit").addEventListener("click", quitToLobby);
+    $("btnAgain").addEventListener("click", () => { $("resultModal").classList.add("hidden"); startGame(); });
+    $("btnCloseRes").addEventListener("click", () => $("resultModal").classList.add("hidden"));
+    $("btnDouble").addEventListener("click", async () => {
+      if (ui.doubled || !ui.lastSessionId || ui.lastScore <= 0) return;
+      const res = await runRewardedAd("double", ui.lastSessionId);
+      if (res) {
+        ui.doubled = true;
+        $("resScore").textContent = `+${fmt(res.doubledTotal)} ball (2x)`;
+        $("resMeta").textContent = `2x qo‘shildi! Yangi balans: ${fmt(res.state.user.balance)} ball`;
+        $("btnDouble").disabled = true;
+        $("btnDouble").textContent = "✓ 2x ball qo‘shildi";
+        sfx.diamond();
+        toast(`+${fmt(res.pointsAdded)} ball (2x)!`);
+      }
+    });
+
+    async function refreshState() {
+      try {
+        const data = await api("/api/state");
+        applyState(data);
+      } catch (err) {
+        toast(err.message);
+        if (err.status === 401) {
+          $("envBanner").textContent = "⚠️ Mini App’ni Telegram bot ichidan oching (autentifikatsiya xatosi).";
+          $("envBanner").classList.remove("hidden");
+        }
+      }
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>

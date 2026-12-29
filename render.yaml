@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: yulduz-tut-bot
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: DB_PATH
+        value: "/app/data/yulduz_tut.db"
+      - key: DEV_MODE
+        value: "false"
+      - key: ALLOW_DEV_ADS
+        value: "false"
+      - key: TIMEZONE_OFFSET_HOURS
+        value: "5"
+      - key: BOT_TOKEN
+        sync: false
+      - key: BOT_USERNAME
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: PAYMENT_CARD_NUMBER
+        sync: false
+      - key: PAYMENT_CARD_HOLDER
+        sync: false
+      - key: PAYMENT_NOTE
+        value: "To'lov izohiga Profil ID ni yozing"
+      - key: ADSGRAM_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_SECRET
+        sync: false
+    disk:
+      name: yulduz-tut-data
+      mountPath: /app/data
+      sizeGB: 1
