@@ -6,6 +6,7 @@
   <title>Yulduz Tut v3</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23fbbf24'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' fill='%23451a03'%3E%E2%98%85%3C/text%3E%3C/svg%3E" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -599,12 +600,19 @@
     $("btnSound").addEventListener("click", toggleSound);
     $("btnSoundProf").addEventListener("click", toggleSound);
 
+    const DEFAULT_ADSGRAM_BLOCK_ID = "68861";
     function loadAdsgramScript(blockId) {
-      if (!blockId || ui.adsgramCtrl) return;
+      const id = String(blockId || DEFAULT_ADSGRAM_BLOCK_ID).trim();
+      if (!id || ui.adsgramCtrl) return;
+      if (window.Adsgram?.init) {
+        try { ui.adsgramCtrl = window.Adsgram.init({ blockId: id }); } catch {}
+        return;
+      }
+      if (document.querySelector('script[src*="sad.adsgram.ai"]')) return;
       const sc = document.createElement("script");
       sc.src = "https://sad.adsgram.ai/js/sad.min.js";
       sc.onload = () => {
-        try { ui.adsgramCtrl = window.Adsgram?.init({ blockId: String(blockId) }); } catch {}
+        try { ui.adsgramCtrl = window.Adsgram?.init({ blockId: id }); } catch {}
       };
       document.head.appendChild(sc);
     }
@@ -616,7 +624,7 @@
       const cfg = stateData.config;
       ui.soundOn = Boolean(u.soundOn);
 
-      if (cfg.adsgramBlockId) loadAdsgramScript(cfg.adsgramBlockId);
+      loadAdsgramScript(cfg.adsgramBlockId || DEFAULT_ADSGRAM_BLOCK_ID);
       if (cfg.devMode && !tg?.initData) {
         $("envBanner").textContent = "ℹ️ Lokal test (DEV_MODE) rejimida ishlayapti. Telegram ichida ochilganda haqiqiy akkaunt ulanadi.";
         $("envBanner").classList.remove("hidden");
@@ -1078,10 +1086,15 @@
       }
       ui.adRunning = true;
       try {
+        if (!ui.adsgramCtrl && cfg.adsgramBlockId && window.Adsgram?.init) {
+          ui.adsgramCtrl = window.Adsgram.init({ blockId: String(cfg.adsgramBlockId || DEFAULT_ADSGRAM_BLOCK_ID) });
+        }
         if (ui.adsgramCtrl) {
           await ui.adsgramCtrl.show();
+        } else if (cfg.adsMode === "adsgram") {
+          throw new Error("AdsGram SDK yuklanmadi. Telegram ichida ochib ko‘ring.");
         } else {
-          // Dev fallback timer modal
+          // Dev fallback timer modal (only when adsMode === "dev")
           await new Promise((resolve) => {
             const modal = $("adModal"), bar = $("adBar"), sec = $("adSec");
             modal.classList.remove("hidden");
@@ -1105,7 +1118,7 @@
         return res;
       } catch (err) {
         haptic("error");
-        toast(err.message || "Reklama bekor qilindi.");
+        toast(err?.description || err?.message || "Reklama oxirigacha ko‘rilmadi!");
         return null;
       } finally {
         ui.adRunning = false;

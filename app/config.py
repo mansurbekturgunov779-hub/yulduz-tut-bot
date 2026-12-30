@@ -35,7 +35,7 @@ class Settings:
     payment_card_number: str = field(default_factory=lambda: os.getenv("PAYMENT_CARD_NUMBER", "8600 0000 0000 0000").strip())
     payment_card_holder: str = field(default_factory=lambda: os.getenv("PAYMENT_CARD_HOLDER", "Admin").strip())
     payment_note: str = field(default_factory=lambda: os.getenv("PAYMENT_NOTE", "To‘lov izohiga Profil ID ni yozing").strip())
-    adsgram_block_id: str = field(default_factory=lambda: os.getenv("ADSGRAM_BLOCK_ID", "").strip())
+    adsgram_block_id: str = field(default_factory=lambda: os.getenv("ADSGRAM_BLOCK_ID", "68861").strip())
     adsgram_secret: str = field(default_factory=lambda: os.getenv("ADSGRAM_SECRET", "").strip())
     host: str = field(default_factory=lambda: os.getenv("HOST", "0.0.0.0").strip())
     port: int = field(default_factory=lambda: int(os.getenv("PORT", "8080")))
